@@ -4,7 +4,7 @@ import next from "next";
 import { WebSocketServer } from "ws";
 import { ensureSchema } from "./src/lib/db/ensure";
 import { seedDefaultWorkspace } from "./src/lib/db/seed";
-import { listenHost, listenPort } from "./src/lib/env";
+import { listenHost, listenPort, nextHostname } from "./src/lib/env";
 import { handleApi } from "./src/lib/http/api";
 import { Orchestrator } from "./src/lib/sdk/orchestrator";
 import { Hub } from "./src/lib/ws/hub";
@@ -18,12 +18,14 @@ process.on("uncaughtExceptionMonitor", (err, origin) => {
 
 async function main() {
   const dev = process.env.NODE_ENV !== "production";
-  const hostname = listenHost();
+  const bindHost = listenHost();
+  const hostname = nextHostname(bindHost);
   const port = listenPort();
 
   log.info("server.starting", {
     environment: process.env.NODE_ENV ?? "development",
     hostname,
+    bindHost,
     port,
   });
 
@@ -87,10 +89,10 @@ async function main() {
     });
   });
 
-  server.listen(port, hostname, () => {
-    const display = hostname === "0.0.0.0" ? "localhost" : hostname;
+  server.listen(port, bindHost, () => {
     log.info("server.listening", {
-      url: `http://${display}:${port}`,
+      url: `http://${hostname}:${port}`,
+      bindHost,
       environment: process.env.NODE_ENV ?? "development",
     });
   });

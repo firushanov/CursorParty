@@ -38,7 +38,18 @@ export function cursorApiKey(): string | undefined {
 }
 
 export function listenHost(): string {
-  return process.env.HOST ?? "0.0.0.0";
+  const host = process.env.HOST ?? "::";
+  // 0.0.0.0 is IPv4-only. Browsers that resolve localhost to ::1 first
+  // get ERR_CONNECTION_REFUSED. "::" dual-stacks on Linux (bindv6only=0).
+  if (host === "0.0.0.0") return "::";
+  return host;
+}
+
+export function nextHostname(bindHost = listenHost()): string {
+  if (bindHost === "::" || bindHost === "0.0.0.0" || bindHost === "::0") {
+    return "localhost";
+  }
+  return bindHost;
 }
 
 export function listenPort(): number {
